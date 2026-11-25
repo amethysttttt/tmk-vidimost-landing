@@ -9,7 +9,7 @@ if str(_ROOT) not in sys.path:
 from crm_lib.handlers import CrmHandler
 from crm_lib.http_util import query_params, read_json
 from crm_lib.notify import notify_all
-from crm_lib.service import create_lead, get_lead, list_leads, update_lead
+from crm_lib.service import create_lead, delete_lead, get_lead, list_leads, update_lead
 
 
 class handler(CrmHandler):
@@ -65,6 +65,25 @@ class handler(CrmHandler):
         except Exception as exc:
             return self.send_json(500, {"ok": False, "error": "server", "detail": str(exc)[:200]})
         return self.send_json(200, {"ok": True, "lead": lead})
+
+    def do_DELETE(self):
+        if not self.require_user():
+            return
+        params = query_params(self)
+        raw_id = params.get("id")
+        if not raw_id:
+            return self.send_json(400, {"ok": False, "error": "id_required"})
+        try:
+            lead_id = int(raw_id)
+        except (TypeError, ValueError):
+            return self.send_json(400, {"ok": False, "error": "bad_id"})
+        try:
+            ok = delete_lead(lead_id)
+        except Exception as exc:
+            return self.send_json(500, {"ok": False, "error": "server", "detail": str(exc)[:200]})
+        if not ok:
+            return self.send_json(404, {"ok": False, "error": "not_found"})
+        return self.send_json(200, {"ok": True})
 
     def do_PATCH(self):
         return self.do_POST()

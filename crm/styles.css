@@ -137,6 +137,24 @@ code { font-size: .9em; }
   width: 100%;
   max-width: none;
 }
+.card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.card-foot .btn.primary {
+  flex: 1 1 160px;
+  width: auto;
+  max-width: none;
+}
+.btn.danger {
+  background: #fff;
+  color: var(--danger);
+  border-color: #fecaca;
+  font-weight: 600;
+}
+.btn.danger:hover { background: #fef2f2; filter: none; }
 #btn-add {
   width: auto !important;
   max-width: max-content;
@@ -147,6 +165,17 @@ code { font-size: .9em; }
 .ghost:disabled, .btn:disabled { opacity: .55; cursor: not-allowed; }
 .hint { color: var(--muted); font-size: .85rem; line-height: 1.4; }
 .form-error { color: var(--danger); min-height: 1.2em; font-size: .9rem; }
+.utm-box {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  font-size: .92rem;
+}
+.utm-box > div { display: grid; gap: 2px; }
+.utm-box strong { word-break: break-word; font-weight: 600; }
 .hash-box {
   white-space: pre-wrap; word-break: break-all; background: #0f172a; color: #e2e8f0;
   padding: 12px; border-radius: 10px; font-size: .75rem;

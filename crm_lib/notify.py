@@ -34,7 +34,15 @@ def send_email(lead: dict[str, Any]) -> tuple[bool, str]:
     to = notify_to()
     subject = f"Заявка #{lead.get('number')}: {lead.get('name') or lead.get('company') or 'без имени'}, {lead.get('phone')}"
     link = f"{public_url()}/ai/crm?lead={lead.get('id')}"
-    body = "\n".join([
+    utm_bits = [
+        f"utm_source={lead.get('utm_source')}" if lead.get("utm_source") else "",
+        f"utm_medium={lead.get('utm_medium')}" if lead.get("utm_medium") else "",
+        f"utm_campaign={lead.get('utm_campaign')}" if lead.get("utm_campaign") else "",
+        f"utm_content={lead.get('utm_content')}" if lead.get("utm_content") else "",
+        f"utm_term={lead.get('utm_term')}" if lead.get("utm_term") else "",
+    ]
+    utm_bits = [b for b in utm_bits if b]
+    body_lines = [
         f"Новая заявка #{lead.get('number')}",
         "",
         f"Источник: {source_label(str(lead.get('source') or ''))}",
@@ -44,9 +52,11 @@ def send_email(lead: dict[str, Any]) -> tuple[bool, str]:
         f"Компания: {lead.get('company') or '—'}",
         f"Телефон: {lead.get('phone') or '—'}",
         f"Ссылка клиента: {lead.get('link') or '—'}",
-        "",
-        f"CRM: {link}",
-    ])
+    ]
+    if utm_bits:
+        body_lines += ["", "Реклама / UTM:", *utm_bits]
+    body_lines += ["", f"CRM: {link}"]
+    body = "\n".join(body_lines)
     resend = (os.environ.get("RESEND_API_KEY") or "").strip()
     if resend:
         import json

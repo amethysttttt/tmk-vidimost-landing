@@ -49,7 +49,9 @@ class handler(CrmHandler):
             "gbraid": data.get("gbraid") or "",
             "wbraid": data.get("wbraid") or "",
             "idempotency_key": data.get("idempotency_key") or "",
+            "allow_no_phone": bool(data.get("allow_no_phone")),
         }
+        do_notify = data.get("notify") is not False
         try:
             lead = create_lead(payload, notify=False)
         except ValueError as exc:
@@ -57,10 +59,11 @@ class handler(CrmHandler):
         except Exception as exc:
             return self.send_json(500, {"ok": False, "error": "server", "detail": str(exc)[:200]})
 
-        try:
-            threading.Thread(target=notify_all, args=(lead,), daemon=True).start()
-        except Exception:
-            pass
+        if do_notify and not lead.get("duplicate"):
+            try:
+                threading.Thread(target=notify_all, args=(lead,), daemon=True).start()
+            except Exception:
+                pass
 
         return self.send_json(
             200,

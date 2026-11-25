@@ -344,7 +344,7 @@
       return '<label>' + esc(label) + '<textarea name="' + name + '" rows="3">' + esc(value || '') + '</textarea></label>';
     }
     if (type === 'select-status') {
-      var opts = (C.STATUSES || ['Новая', 'Готовится разбор', 'В работе', 'КП отправлено', 'Переговоры', 'Успешно', 'Отказ', 'Отложено']);
+      var opts = (C.STATUSES || ['Новая', 'Готовится разбор', 'В работе', 'КП отправлено', 'Переговоры', 'Успешно', 'Отказ', 'Отложено', 'Нет ответа / не отвечают']);
       return '<label>' + esc(label) + '<select name="' + name + '">' +
         opts.map(function (o) { return '<option' + (o === value ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
         '</select></label>';
@@ -417,6 +417,22 @@
       (lead.page_url ? ' · <a href="' + esc(lead.page_url) + '" target="_blank" rel="noopener">страница формы</a>' : '') +
       '</p></div>';
 
+    var utmRows = [
+      ['Источник (utm_source)', lead.utm_source],
+      ['Канал (utm_medium)', lead.utm_medium],
+      ['Кампания (utm_campaign)', lead.utm_campaign],
+      ['Контент (utm_content)', lead.utm_content],
+      ['Ключ (utm_term)', lead.utm_term],
+      ['gclid', lead.gclid]
+    ].filter(function (row) { return row[1]; });
+    if (utmRows.length) {
+      html += '<div class="block"><h3>Реклама / UTM</h3><div class="utm-box">' +
+        utmRows.map(function (row) {
+          return '<div><span class="muted">' + esc(row[0]) + '</span><strong>' + esc(row[1]) + '</strong></div>';
+        }).join('') +
+        '</div></div>';
+    }
+
     html += '<div class="block"><h3>Обработка</h3><div class="grid-2">' +
       field('Статус', 'status', lead.status, 'select-status') +
       field('Дата контакта', 'contact_at', toDatetimeLocal(lead.contact_at), 'datetime-local') +
@@ -482,7 +498,10 @@
       }).join('') +
       '</ul></div>';
 
-    html += '<button class="btn primary" type="submit">Сохранить</button>' +
+    html += '<div class="card-foot">' +
+      '<button class="btn primary" type="submit">Сохранить</button>' +
+      '<button class="btn danger" type="button" id="btn-delete-lead">Удалить заявку</button>' +
+      '</div>' +
       '<p class="form-error" id="card-error"></p></form>';
 
     $('card-body').innerHTML = html;
@@ -508,6 +527,33 @@
       }).catch(function () {
         if (btn) { btn.disabled = false; btn.textContent = 'Сохранить'; }
         $('card-error').textContent = 'Ошибка сети при сохранении';
+      });
+    });
+
+    $('btn-delete-lead').addEventListener('click', function () {
+      var label = '#' + lead.number + (lead.name ? ' · ' + lead.name : '');
+      if (!confirm('Удалить заявку ' + label + '?\nЭто действие нельзя отменить.')) return;
+      var btn = $('btn-delete-lead');
+      btn.disabled = true;
+      btn.textContent = 'Удаление…';
+      $('card-error').textContent = '';
+      api('/api/crm/leads?id=' + lead.id, { method: 'DELETE' }).then(function (res) {
+        if (!res.ok) {
+          btn.disabled = false;
+          btn.textContent = 'Удалить заявку';
+          $('card-error').textContent = 'Не удалось удалить: ' + (res.error || '');
+          return;
+        }
+        $('card-pane').hidden = true;
+        layout.classList.remove('with-card');
+        state.currentId = null;
+        state.lead = null;
+        history.replaceState(null, '', '/ai/crm');
+        loadList();
+      }).catch(function () {
+        btn.disabled = false;
+        btn.textContent = 'Удалить заявку';
+        $('card-error').textContent = 'Ошибка сети при удалении';
       });
     });
 

@@ -62,7 +62,10 @@ def create_lead(payload: dict[str, Any], *, notify: bool = True) -> dict:
     name = clean(payload.get("name"), 120)
     company = clean(payload.get("company"), 160)
     phone = normalize_phone(str(payload.get("phone", ""))) or clean(payload.get("phone"), 20)
-    if not phone or (len(name) < 2 and len(company) < 2):
+    allow_no_phone = bool(payload.get("allow_no_phone"))
+    if allow_no_phone and not phone:
+        phone = "—"
+    if (not phone and not allow_no_phone) or (len(name) < 2 and len(company) < 2):
         raise ValueError("name_or_company_and_phone_required")
 
     source = clean(payload.get("source"), 40)
@@ -214,6 +217,16 @@ def update_lead(lead_id: int, patch: dict) -> dict:
             add_event(conn, lead_id, kind, msg)
         conn.commit()
     return get_lead(lead_id) or serialize(row)
+
+
+def delete_lead(lead_id: int) -> bool:
+    ensure_schema()
+    with connect() as conn:
+        row = conn.execute("DELETE FROM crm_leads WHERE id=%s RETURNING id", (lead_id,)).fetchone()
+        if not row:
+            return False
+        conn.commit()
+    return True
 
 
 def list_leads(params: dict[str, str]) -> dict:
